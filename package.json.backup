@@ -1,0 +1,34 @@
+{
+  "name": "label4street",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev --name init",
+    "db:seed": "ts-node prisma/seed.ts",
+    "db:studio": "prisma studio",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@heroicons/react": "^2.2.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "autoprefixer": "^10.7.0",
+    "next": "^16.4.6",
+    "next-auth": "^4.24.15",
+    "postcss": "^8.5.33",
+    "prisma": "^7.34.0",
+    "pg": "^8.12.0",
+    "@prisma/adapter-pg": "^2.0.1",
+  "devDependencies": {
+    "@prisma/client": "^7.34.0"
+  }
+}
