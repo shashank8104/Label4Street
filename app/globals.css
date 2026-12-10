@@ -3,15 +3,18 @@
 @tailwind utilities;
 
 :root {
-  --background: #F5F3EF;
-  --foreground: #191919;
+  --background: #F5F3ED;
+  --foreground: #0B0B0B;
+  --olive: #8A8F72;
+  --sand: #C19A6B;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-montserrat), 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Custom streetwear aesthetic scrollbar */
@@ -20,12 +23,12 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F5F3EF;
+  background: #F5F3ED;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D9D6CF;
+  background: #DBD7CE;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #777777;
+  background: #8A8F72;
 }

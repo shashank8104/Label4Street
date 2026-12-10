@@ -8,16 +8,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        bgWarm: '#F5F3EF',
-        textDark: '#191919',
-        surfaceStone: '#E7E4DD',
-        greySecondary: '#777777',
-        borderSoft: '#D9D6CF',
-        accentOlive: '#747A63',
+        bgWarm: '#F5F3ED',       // Ivory
+        textDark: '#0B0B0B',     // Carbon Black
+        surfaceStone: '#EAE6DD', // Warm Ivory Stone
+        greySecondary: '#6B6A66',
+        borderSoft: '#DBD7CE',
+        accentOlive: '#8A8F72',  // Brand Olive
+        accentSand: '#C19A6B',   // Brand Sand
       },
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        display: ['Space Grotesk', 'Inter', 'sans-serif'],
+        sans: ['var(--font-montserrat)', 'Montserrat', 'sans-serif'],
+        display: ['var(--font-montserrat)', 'Montserrat', 'sans-serif'],
       },
     },
   },

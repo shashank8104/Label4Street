@@ -28,6 +28,7 @@
     "dotenv": "^16.4.5",
     "next": "^16.4.6",
     "next-auth": "^4.24.15",
+    "openai": "^7.65.0",
     "pg": "^8.12.0",
     "postcss": "^8.5.33",
     "prisma": "7.10.1",
@@ -39,6 +40,7 @@
     "@prisma/client": "7.10.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/pg": "^8.23.1",
+    "@types/react-dom": "^19.3.0",
     "tsx": "^4.23.15"
   }
 }

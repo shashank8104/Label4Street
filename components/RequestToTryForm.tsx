@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { trackGenerateLead } from '@/lib/analytics';
 
 interface RequestToTryFormProps {
   productId: number;
@@ -64,6 +65,16 @@ export function RequestToTryForm({
       if (!res.ok) {
         throw new Error(data.error || 'Failed to submit enquiry.');
       }
+
+      const chosenVariant = variants.find((v) => v.id === variantId);
+      trackGenerateLead({
+        enquiryId: data.enquiry?.id,
+        productName,
+        variant: chosenVariant
+          ? `${chosenVariant.size || ''} ${chosenVariant.colour || ''}`.trim()
+          : undefined,
+        leadSource: 'product_try_on_form',
+      });
 
       setStatus('success');
     } catch (err: unknown) {

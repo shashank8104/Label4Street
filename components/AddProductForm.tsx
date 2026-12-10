@@ -31,10 +31,9 @@ export function AddProductForm({ categories }: { categories: CategoryOption[] })
   const [status, setStatus] = useState('PUBLISHED');
   const [featured, setFeatured] = useState(false);
 
-  // Images
-  const [imageUrls, setImageUrls] = useState<string[]>([
-    'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=800&q=80',
-  ]);
+  // Images (uploaded from device gallery)
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
 
   // Variants (Size / Colour / Stock / SKU)
   const [variants, setVariants] = useState([
@@ -47,14 +46,36 @@ export function AddProductForm({ categories }: { categories: CategoryOption[] })
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  function addImageField() {
-    setImageUrls([...imageUrls, '']);
+  async function handlePhotoUpload(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setError('');
+    setUploadingPhotos(true);
+    try {
+      const formData = new FormData();
+      for (const file of Array.from(files)) {
+        formData.append('files', file);
+      }
+      const res = await fetch('/api/admin/ai-studio/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to upload photos.');
+      }
+      const uploadedUrls = (data.files || []).map((f: { url: string }) => f.url);
+      setImageUrls((prev) => [...prev, ...uploadedUrls]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Photo upload failed.');
+    } finally {
+      setUploadingPhotos(false);
+    }
   }
 
-  function updateImage(index: number, val: string) {
-    const updated = [...imageUrls];
-    updated[index] = val;
-    setImageUrls(updated);
+  function setMainImage(index: number) {
+    if (index === 0) return;
+    const picked = imageUrls[index];
+    setImageUrls([picked, ...imageUrls.filter((_, i) => i !== index)]);
   }
 
   function removeImage(index: number) {
@@ -340,42 +361,94 @@ export function AddProductForm({ categories }: { categories: CategoryOption[] })
         </div>
       </div>
 
-      {/* 4. Product Images */}
+      {/* 4. Product Photos (Device Gallery Upload) */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-b border-borderSoft pb-2">
-          <h3 className="font-display font-bold text-lg text-textDark">
-            4. Product Photos (URL list)
-          </h3>
-          <button
-            type="button"
-            onClick={addImageField}
-            className="text-xs font-mono uppercase text-accentOlive hover:underline"
-          >
-            + Add Another Photo
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-borderSoft pb-2">
+          <div>
+            <h3 className="font-display font-bold text-lg text-textDark">
+              4. Product Photos (Upload from Gallery)
+            </h3>
+            <p className="text-[11px] font-mono text-greySecondary">
+              JPEG, PNG, or WebP • First photo (#1 Main Photo) appears as the primary catalogue image.
+            </p>
+          </div>
+          <label className="cursor-pointer bg-textDark text-bgWarm hover:bg-black px-4 py-2 text-xs font-mono uppercase tracking-wider font-bold transition">
+            {uploadingPhotos ? 'Uploading...' : '+ Choose Photos'}
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => handlePhotoUpload(e.target.files)}
+              className="hidden"
+            />
+          </label>
         </div>
 
-        {imageUrls.map((url, idx) => (
-          <div key={idx} className="flex gap-2 items-center">
-            <span className="text-xs font-mono text-greySecondary w-6">{idx + 1}.</span>
-            <input
-              type="url"
-              value={url}
-              onChange={(e) => updateImage(idx, e.target.value)}
-              placeholder="https://example.com/image.jpg"
-              className="flex-1 bg-surfaceStone/30 border border-borderSoft px-3 py-2 text-sm text-textDark focus:outline-none focus:border-textDark font-mono"
-            />
-            {imageUrls.length > 1 && (
-              <button
-                type="button"
-                onClick={() => removeImage(idx)}
-                className="text-xs text-red-600 px-2 font-mono hover:underline"
+        <div
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            handlePhotoUpload(e.dataTransfer.files);
+          }}
+          className="border border-dashed border-borderSoft bg-surfaceStone/20 p-6 text-center space-y-2"
+        >
+          <p className="text-xs font-mono text-greySecondary">
+            {uploadingPhotos
+              ? 'Uploading photos to Cloudinary...'
+              : 'Drag & drop product photos here, or click "+ Choose Photos" to pick from your gallery.'}
+          </p>
+        </div>
+
+        {imageUrls.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {imageUrls.map((url, idx) => (
+              <div
+                key={`${url}-${idx}`}
+                className={`border p-2 space-y-2 ${
+                  idx === 0 ? 'border-textDark bg-bgWarm' : 'border-borderSoft bg-white'
+                }`}
               >
-                Remove
-              </button>
-            )}
+                <div className="relative aspect-[4/5] bg-surfaceStone overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`Product photo ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  <span
+                    className={`absolute top-2 left-2 px-2 py-0.5 text-[10px] font-mono uppercase font-bold ${
+                      idx === 0
+                        ? 'bg-textDark text-bgWarm'
+                        : 'bg-white/90 text-textDark border border-borderSoft'
+                    }`}
+                  >
+                    {idx === 0 ? 'Main' : `#${idx + 1}`}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-1 text-[10px] font-mono">
+                  {idx !== 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setMainImage(idx)}
+                      className="text-accentOlive font-bold uppercase hover:underline"
+                    >
+                      Set Main
+                    </button>
+                  ) : (
+                    <span className="text-greySecondary">Primary</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeImage(idx)}
+                    className="text-red-600 uppercase hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
 
       {/* 5. Variant & Stock Matrix */}

@@ -1,6 +1,6 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import { getStoreSettings } from '@/lib/store';
+import { TrackedLink } from '@/components/TrackedLink';
 
 export default async function VisitPage() {
   const settings = await getStoreSettings();
@@ -38,22 +38,26 @@ export default async function VisitPage() {
             <h3 className="text-xs font-mono uppercase tracking-widest text-accentOlive mb-2">Direct Contact</h3>
             <p className="font-mono text-sm text-textDark">WhatsApp: {settings.WHATSAPP_NUMBER}</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Link
+              <TrackedLink
                 href={settings.MAP_LINK}
+                eventType="location_click"
+                location="visit_page_maps"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-textDark text-bgWarm hover:bg-black px-6 py-3 text-xs font-mono uppercase tracking-widest font-bold transition"
               >
                 Open in Google Maps &rarr;
-              </Link>
-              <Link
+              </TrackedLink>
+              <TrackedLink
                 href={`https://wa.me/${settings.WHATSAPP_NUMBER.replace(/[^0-9]/g, '')}`}
+                eventType="whatsapp_click"
+                location="visit_page_whatsapp"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="border border-borderSoft hover:border-textDark px-6 py-3 text-xs font-mono uppercase tracking-widest font-semibold transition"
               >
                 Chat on WhatsApp
-              </Link>
+              </TrackedLink>
             </div>
           </div>
         </div>
@@ -61,9 +65,10 @@ export default async function VisitPage() {
         {/* Studio Ambience Photo */}
         <div className="relative aspect-[4/3] w-full bg-surfaceStone border border-borderSoft overflow-hidden">
           <Image
-            src="https://images.unsplash.com/photo-1555529771-7888783a18d3?auto=format&fit=crop&w=1200&q=80"
+            src="/images/studio-interior.jpg"
             alt="Label4Street Boutique Display"
             fill
+            sizes="(max-width: 1024px) 100vw, 50vw"
             className="object-cover"
           />
         </div>

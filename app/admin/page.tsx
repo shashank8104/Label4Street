@@ -1,14 +1,11 @@
-import { getServerSession } from 'next-auth';
-import { redirect } from 'next/navigation';
-import { authOptions } from '@/lib/auth';
+import { requireAdminPage } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 
+export const dynamic = 'force-dynamic';
+
 export default async function AdminDashboardPage() {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    redirect('/admin/login');
-  }
+  const admin = await requireAdminPage({ callbackPath: '/admin' });
 
   // Dashboard summary metrics required by PRD 10.2:
   // - Total active published products
@@ -54,11 +51,23 @@ export default async function AdminDashboardPage() {
             Studio Management Dashboard
           </h1>
           <p className="text-xs text-greySecondary mt-0.5">
-            Logged in as <span className="font-mono text-textDark font-medium">{session.user?.email}</span> (Role: {(session.user as { role?: string })?.role})
+            Logged in as <span className="font-mono text-textDark font-medium">{admin.email}</span> (Role: {admin.role})
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/admin/ai-studio"
+            className="bg-accentOlive text-white hover:opacity-90 px-4 py-2 text-xs font-mono uppercase tracking-widest font-bold transition"
+          >
+            AI Image Studio
+          </Link>
+          <Link
+            href="/admin/products"
+            className="border border-textDark text-textDark hover:bg-textDark hover:text-bgWarm px-4 py-2 text-xs font-mono uppercase tracking-widest font-bold transition"
+          >
+            Manage Products
+          </Link>
           <Link
             href="/admin/products/new"
             className="bg-textDark text-bgWarm hover:bg-black px-4 py-2 text-xs font-mono uppercase tracking-widest font-bold transition"
@@ -74,57 +83,82 @@ export default async function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Metric Cards Grid */}
+      {/* Metric Cards Grid (Interactive Links) */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <div className="bg-white border border-borderSoft p-5 space-y-2">
+        <Link
+          href="/admin/products?filter=published"
+          className="bg-white border border-borderSoft hover:border-textDark p-5 space-y-2 transition group block"
+        >
           <span className="text-[11px] font-mono uppercase text-greySecondary tracking-wider block">
             Published Products
           </span>
           <span className="font-display font-black text-3xl text-textDark block">
             {publishedCount}
           </span>
-          <span className="text-[10px] font-mono text-accentOlive">Live in catalogue</span>
-        </div>
+          <span className="text-[10px] font-mono text-accentOlive group-hover:underline block">
+            Live in catalogue &rarr;
+          </span>
+        </Link>
 
-        <div className="bg-white border border-borderSoft p-5 space-y-2">
+        <Link
+          href="/admin/products"
+          className="bg-white border border-borderSoft hover:border-textDark p-5 space-y-2 transition group block"
+        >
           <span className="text-[11px] font-mono uppercase text-greySecondary tracking-wider block">
             Stock Units
           </span>
           <span className="font-display font-black text-3xl text-textDark block">
             {totalStockUnits}
           </span>
-          <span className="text-[10px] font-mono text-greySecondary">{allVariants.length} variants tracked</span>
-        </div>
+          <span className="text-[10px] font-mono text-greySecondary group-hover:underline block">
+            {allVariants.length} variants tracked &rarr;
+          </span>
+        </Link>
 
-        <div className="bg-white border border-borderSoft p-5 space-y-2">
+        <Link
+          href="/admin/enquiries?status=NEW"
+          className="bg-white border border-borderSoft hover:border-textDark p-5 space-y-2 transition group block"
+        >
           <span className="text-[11px] font-mono uppercase text-greySecondary tracking-wider block">
             New Enquiries
           </span>
           <span className="font-display font-black text-3xl text-emerald-600 block">
             {newEnquiriesCount}
           </span>
-          <span className="text-[10px] font-mono text-emerald-700">Pending customer contact</span>
-        </div>
+          <span className="text-[10px] font-mono text-emerald-700 group-hover:underline block">
+            Pending contact &rarr;
+          </span>
+        </Link>
 
-        <div className="bg-white border border-borderSoft p-5 space-y-2">
+        <Link
+          href="/admin/products?filter=low-stock"
+          className="bg-white border border-borderSoft hover:border-textDark p-5 space-y-2 transition group block"
+        >
           <span className="text-[11px] font-mono uppercase text-greySecondary tracking-wider block">
             Low-Stock Items
           </span>
           <span className="font-display font-black text-3xl text-amber-600 block">
             {lowStockVariants}
           </span>
-          <span className="text-[10px] font-mono text-amber-700">&le; 3 units left</span>
-        </div>
+          <span className="text-[10px] font-mono text-amber-700 group-hover:underline block">
+            &le; 3 units left &rarr;
+          </span>
+        </Link>
 
-        <div className="bg-white border border-borderSoft p-5 space-y-2">
+        <Link
+          href="/admin/products?filter=sold-out"
+          className="bg-white border border-borderSoft hover:border-textDark p-5 space-y-2 transition group block"
+        >
           <span className="text-[11px] font-mono uppercase text-greySecondary tracking-wider block">
             Sold-Out Variants
           </span>
           <span className="font-display font-black text-3xl text-stone-500 block">
             {soldOutVariants}
           </span>
-          <span className="text-[10px] font-mono text-greySecondary">0 quantity recorded</span>
-        </div>
+          <span className="text-[10px] font-mono text-greySecondary group-hover:underline block">
+            0 quantity recorded &rarr;
+          </span>
+        </Link>
       </div>
 
       {/* Recent Enquiries & Recent Products Table */}
@@ -174,8 +208,8 @@ export default async function AdminDashboardPage() {
         <div className="bg-white border border-borderSoft p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-borderSoft">
             <h3 className="font-display font-bold text-lg text-textDark">Catalogue Items</h3>
-            <Link href="/shop" className="text-xs font-mono uppercase text-accentOlive hover:underline">
-              Live Store &rarr;
+            <Link href="/admin/products" className="text-xs font-mono uppercase text-accentOlive hover:underline">
+              Manage All &rarr;
             </Link>
           </div>
 
@@ -186,12 +220,16 @@ export default async function AdminDashboardPage() {
                 return (
                   <div key={p.id} className="py-3 flex items-center justify-between gap-4">
                     <div>
-                      <span className="font-bold text-textDark block">{p.name}</span>
+                      <Link href={`/admin/products/${p.id}`} className="font-bold text-textDark hover:underline block">
+                        {p.name}
+                      </Link>
                       <span className="text-greySecondary block">{p.brand.name} • {p.category.name}</span>
                     </div>
                     <div className="text-right">
                       <span className="font-bold text-textDark block">₹{p.sellingPrice}</span>
-                      <span className="text-[10px] text-stone-500">{stockSum} units in stock</span>
+                      <Link href={`/admin/products/${p.id}`} className="text-[10px] text-accentOlive hover:underline">
+                        Edit ({stockSum} in stock) &rarr;
+                      </Link>
                     </div>
                   </div>
                 );

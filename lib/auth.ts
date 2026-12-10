@@ -1,11 +1,20 @@
+import crypto from 'node:crypto';
 import type { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/rate-limit';
+
+export const resolvedAuthSecret =
+  process.env.NEXTAUTH_SECRET ||
+  (process.env.NODE_ENV !== 'production'
+    ? crypto.randomBytes(32).toString('hex')
+    : undefined);
 
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: 'jwt',
+    maxAge: 8 * 60 * 60, // 8 hours
   },
   pages: {
     signIn: '/admin/login',
@@ -20,8 +29,14 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
+        const normalizedEmail = credentials.email.toLowerCase().trim();
+        const limit = checkRateLimit(`admin-login:${normalizedEmail}`, 10, 15 * 60 * 1000);
+        if (!limit.allowed) {
+          throw new Error('Too many login attempts. Please try again later.');
+        }
+
         const user = await prisma.adminUser.findUnique({
-          where: { email: credentials.email.toLowerCase().trim() },
+          where: { email: normalizedEmail },
         });
 
         if (!user || !user.active) return null;
@@ -54,5 +69,5 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
-  secret: process.env.NEXTAUTH_SECRET || 'insecure-dev-secret-replace-in-env',
+  secret: resolvedAuthSecret,
 };

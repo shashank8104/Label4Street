@@ -13,7 +13,7 @@ interface EnquiryItem {
   status: string;
   createdAt: Date | string;
   product: { name: string; slug: string };
-  variant: { size: string | null; colour: string | null; sku: string } | null;
+  variant: { size: string | null; colour: string | null; sku: string; stockQuantity?: number } | null;
 }
 
 export function EnquiriesManager({ initialEnquiries }: { initialEnquiries: EnquiryItem[] }) {
@@ -87,8 +87,14 @@ export function EnquiriesManager({ initialEnquiries }: { initialEnquiries: Enqui
             <tbody className="divide-y divide-borderSoft/60">
               {filtered.map((e) => {
                 const cleanPhone = e.mobileNumber.replace(/[^0-9]/g, '');
-                const waMessage = encodeURIComponent(
-                  `Hi ${e.customerName}, this is Label4Street Studio regarding your Try-On enquiry for ${e.product.name}.`
+                const variantDesc = e.variant
+                  ? `Size: ${e.variant.size || 'N/A'}, SKU: ${e.variant.sku}`
+                  : 'your requested size';
+                const confirmVisitMsg = encodeURIComponent(
+                  `Hi ${e.customerName}, we checked our studio stock for ${e.product.name} (${variantDesc}) and it IS AVAILABLE! Would you like to visit our Kanpur studio today (11 AM - 9 PM) to try it on?`
+                );
+                const altMsg = encodeURIComponent(
+                  `Hi ${e.customerName}, we checked our studio stock for ${e.product.name} (${variantDesc}) and that size is currently out, but we have great similar fits available in-store! Would you like us to suggest alternatives or book a studio visit?`
                 );
 
                 return (
@@ -114,8 +120,23 @@ export function EnquiriesManager({ initialEnquiries }: { initialEnquiries: Enqui
                         {e.product.name}
                       </Link>
                       <span className="text-greySecondary text-[11px] block">
-                        {e.variant ? `Size: ${e.variant.size || 'N/A'}` : 'Any size'}
+                        {e.variant ? `Size: ${e.variant.size || 'N/A'} • SKU: ${e.variant.sku}` : 'Any size'}
                       </span>
+                      {e.variant && typeof e.variant.stockQuantity === 'number' && (
+                        <span
+                          className={`inline-block mt-1 px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            e.variant.stockQuantity <= 0
+                              ? 'bg-red-50 text-red-700'
+                              : e.variant.stockQuantity <= 3
+                                ? 'bg-amber-50 text-amber-800'
+                                : 'bg-emerald-50 text-emerald-800'
+                          }`}
+                        >
+                          {e.variant.stockQuantity <= 0
+                            ? '0 in stock (Sold Out)'
+                            : `${e.variant.stockQuantity} in stock`}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-stone-700">
                       {e.preferredDate ? new Date(e.preferredDate).toLocaleDateString() : 'Flexible'}
@@ -144,14 +165,24 @@ export function EnquiriesManager({ initialEnquiries }: { initialEnquiries: Enqui
                       </select>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <a
-                        href={`https://wa.me/${cleanPhone}?text=${waMessage}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-block bg-emerald-600 text-white hover:bg-emerald-700 px-3 py-1 rounded-none text-[10px] font-bold uppercase tracking-wider"
-                      >
-                        WhatsApp &rarr;
-                      </a>
+                      <div className="flex flex-col gap-1.5">
+                        <a
+                          href={`https://wa.me/${cleanPhone}?text=${confirmVisitMsg}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block text-center bg-emerald-600 text-white hover:bg-emerald-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider"
+                        >
+                          Confirm &amp; Offer Visit &rarr;
+                        </a>
+                        <a
+                          href={`https://wa.me/${cleanPhone}?text=${altMsg}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block text-center border border-borderSoft hover:border-textDark text-textDark px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider"
+                        >
+                          Suggest Alternative &rarr;
+                        </a>
+                      </div>
                     </td>
                   </tr>
                 );

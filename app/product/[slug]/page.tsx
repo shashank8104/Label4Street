@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation';
-import Image from 'next/image';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { formatPrice, calculateDiscount, getStoreSettings, buildWhatsAppLink, getStockStatus } from '@/lib/store';
+import { formatPrice, calculateDiscount, getStoreSettings, buildWhatsAppLink, getStockStatus, sortProductMedia } from '@/lib/store';
 import { RequestToTryForm } from '@/components/RequestToTryForm';
 import { ProductCard } from '@/components/ProductCard';
+import { ProductGallery } from '@/components/ProductGallery';
+import { ProductAnalyticsTracker } from '@/components/ProductAnalyticsTracker';
+import { TrackedLink } from '@/components/TrackedLink';
 
 export const revalidate = 30;
 
@@ -31,15 +33,22 @@ export default async function ProductDetailPage({
   }
 
   const discount = calculateDiscount(product.sellingPrice, product.mrp, product.mrpVerified);
+  const sortedMedia = sortProductMedia(product.media);
   const totalStock = product.variants.reduce((acc, v) => acc + v.stockQuantity, 0);
   const stock = getStockStatus(totalStock);
 
   // Prefilled WhatsApp click-to-chat
+  const siteBaseUrl =
+    process.env.NEXTAUTH_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'https://label4street.vercel.app');
+
   const whatsappUrl = buildWhatsAppLink({
     whatsappNumber: settings.WHATSAPP_NUMBER,
     productName: product.name,
     sku: product.variants[0]?.sku,
-    url: `${process.env.NEXTAUTH_URL || 'https://label4street.com'}/product/${product.slug}`,
+    url: `${siteBaseUrl}/product/${product.slug}`,
   });
 
   // Related products in the same category
@@ -60,6 +69,17 @@ export default async function ProductDetailPage({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
+      <ProductAnalyticsTracker
+        sku={product.variants[0]?.sku || product.slug}
+        name={product.name}
+        category={product.category.name}
+        variant={
+          product.variants[0]
+            ? `${product.variants[0].size || ''} ${product.variants[0].colour || ''}`.trim()
+            : undefined
+        }
+        price={product.sellingPrice}
+      />
       {/* Breadcrumb */}
       <nav className="text-xs font-mono text-greySecondary uppercase tracking-wider flex items-center gap-2">
         <Link href="/" className="hover:text-textDark">Home</Link>
@@ -76,43 +96,12 @@ export default async function ProductDetailPage({
       {/* Main Product Showcase */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         {/* Left Column: Image Gallery (7 cols) */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="relative aspect-[4/5] w-full bg-surfaceStone overflow-hidden border border-borderSoft">
-            {product.media[0] ? (
-              <Image
-                src={product.media[0].url}
-                alt={product.media[0].alt || product.name}
-                fill
-                priority
-                className="object-cover object-center"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center font-mono text-xs text-greySecondary">
-                No Preview Available
-              </div>
-            )}
-            {discount && (
-              <div className="absolute top-4 right-4 bg-red-600 text-white font-mono text-xs px-2.5 py-1 uppercase font-bold tracking-wider">
-                {discount}% OFF
-              </div>
-            )}
-          </div>
-
-          {/* Additional Photos */}
-          {product.media.length > 1 && (
-            <div className="grid grid-cols-3 gap-4">
-              {product.media.slice(1).map((m) => (
-                <div key={m.id} className="relative aspect-[4/5] bg-surfaceStone border border-borderSoft overflow-hidden">
-                  <Image
-                    src={m.url}
-                    alt={m.alt || product.name}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+        <div className="lg:col-span-7">
+          <ProductGallery
+            media={sortedMedia}
+            productName={product.name}
+            discount={discount}
+          />
         </div>
 
         {/* Right Column: Product Details & Try-on Action (5 cols) */}
@@ -150,14 +139,18 @@ export default async function ProductDetailPage({
 
           {/* Action CTAs */}
           <div className="space-y-3 pt-2">
-            <Link
+            <TrackedLink
               href={whatsappUrl}
+              eventType="whatsapp_click"
+              location="product_detail_cta"
+              productName={product.name}
+              sku={product.variants[0]?.sku || product.slug}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full flex items-center justify-center gap-2 border border-emerald-600 text-emerald-700 hover:bg-emerald-50 py-3.5 text-xs font-mono uppercase tracking-widest font-bold transition"
             >
               <span>Ask Availability on WhatsApp &rarr;</span>
-            </Link>
+            </TrackedLink>
           </div>
 
           {/* Description & Specs */}

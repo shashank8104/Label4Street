@@ -1,0 +1,132 @@
+.logoLink {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.logoBox {
+  position: relative;
+  height: 80px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: width 680ms cubic-bezier(0.77, 0, 0.18, 1);
+}
+
+.shift {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1600px;
+  height: 900px;
+  transform-origin: 0 0;
+}
+
+.word {
+  position: absolute;
+  left: 180px;
+  top: 363px;
+  width: 1240px;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 138px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: #F5F3ED;
+}
+
+.letter {
+  display: inline-block;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+
+.letterHidden {
+  opacity: 0;
+}
+
+.accentFour {
+  color: #8A8F72;
+}
+
+.tag {
+  position: absolute;
+  left: 290px;
+  top: 527px;
+  width: 1050px;
+  text-align: center;
+  font-family: var(--font-montserrat), 'Montserrat', sans-serif;
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: 0.3em;
+  white-space: nowrap;
+  opacity: 0;
+  color: #F5F3ED;
+  pointer-events: none;
+  will-change: transform, opacity, letter-spacing;
+}
+
+.br {
+  position: absolute;
+  will-change: transform;
+}
+
+.br i {
+  position: absolute;
+  background: #F5F3ED;
+}
+
+.tl {
+  left: 178.6px;
+  top: 341.3px;
+}
+
+.tlH {
+  left: 0;
+  top: 0;
+  width: 155.7px;
+  height: 10px;
+}
+
+.tlV {
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 108px;
+}
+
+.brr {
+  left: 1416.6px;
+  top: 552.8px;
+}
+
+.brrH {
+  right: 0;
+  bottom: 0;
+  width: 155px;
+  height: 10px;
+}
+
+.brrV {
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 108px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoBox {
+    transition: none;
+  }
+}

@@ -1,23 +1,32 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { requireAdminSession } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
 import type { EnquiryStatus } from '@prisma/client';
 
+const VALID_ENQUIRY_STATUSES = new Set<EnquiryStatus>([
+  'NEW',
+  'CONTACTED',
+  'CONFIRMED',
+  'COMPLETED',
+  'CANCELLED',
+]);
+
 export async function PATCH(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdminSession();
+    if (!auth.ok) return auth.response;
 
     const { id, status } = await req.json();
-    if (!id || !status) {
-      return NextResponse.json({ error: 'Enquiry ID and status are required' }, { status: 400 });
+    const enquiryId = Number(id);
+    if (!Number.isInteger(enquiryId) || enquiryId <= 0 || !VALID_ENQUIRY_STATUSES.has(status)) {
+      return NextResponse.json(
+        { error: 'Valid enquiry ID and status are required' },
+        { status: 400 }
+      );
     }
 
     const updated = await prisma.enquiry.update({
-      where: { id: Number(id) },
+      where: { id: enquiryId },
       data: { status: status as EnquiryStatus },
     });
 

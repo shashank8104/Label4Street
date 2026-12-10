@@ -4,6 +4,7 @@ export async function getStoreSettings(): Promise<Record<string, string>> {
     const settings = await prisma.siteSetting.findMany();
     const map: Record<string, string> = {
       WHATSAPP_NUMBER: process.env.WHATSAPP_NUMBER || '+91XXXXXXXXXX',
+      CONTACT_PHONE: process.env.CONTACT_PHONE || process.env.WHATSAPP_NUMBER || '+91XXXXXXXXXX',
       STORE_ADDRESS: process.env.STORE_ADDRESS || 'Kanpur, Uttar Pradesh, India',
       MAP_LINK: process.env.MAP_LINK || 'https://maps.google.com/?q=Kanpur+Uttar+Pradesh',
       LOW_STOCK_THRESHOLD: process.env.LOW_STOCK_THRESHOLD || '3',
@@ -18,6 +19,7 @@ export async function getStoreSettings(): Promise<Record<string, string>> {
     console.error('Error fetching settings:', err);
     return {
       WHATSAPP_NUMBER: '+91XXXXXXXXXX',
+      CONTACT_PHONE: '+91XXXXXXXXXX',
       STORE_ADDRESS: 'Kanpur, Uttar Pradesh, India',
       MAP_LINK: 'https://maps.google.com/?q=Kanpur+Uttar+Pradesh',
       LOW_STOCK_THRESHOLD: '3',
@@ -69,4 +71,27 @@ export function buildWhatsAppLink(options: {
   if (options.url) message += `\nLink: ${options.url}`;
 
   return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * Sorts product media so that the Model photo is always first (main photo),
+ * followed by Front View, Back View, Detail Close-Up, and any remaining images.
+ */
+export function sortProductMedia<T extends { alt?: string | null; order: number }>(
+  media: T[]
+): T[] {
+  const rank = (alt?: string | null): number => {
+    const lower = (alt || '').toLowerCase();
+    if (lower.includes('model')) return 0;
+    if (lower.includes('front')) return 1;
+    if (lower.includes('back')) return 2;
+    if (lower.includes('detail') || lower.includes('close')) return 3;
+    return 4;
+  };
+
+  return [...media].sort((a, b) => {
+    const rankDiff = rank(a.alt) - rank(b.alt);
+    if (rankDiff !== 0) return rankDiff;
+    return a.order - b.order;
+  });
 }

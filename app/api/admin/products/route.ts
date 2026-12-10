@@ -1,14 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { requireAdminSession } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdminSession();
+    if (!auth.ok) return auth.response;
 
     const body = await req.json();
     const {
@@ -80,19 +77,20 @@ export async function POST(req: Request) {
       : [];
 
     // Format variants
+    const autoSkuTag = Date.now().toString(36).slice(-3).toUpperCase();
     const variantList = Array.isArray(variants) && variants.length > 0
       ? variants.map((v: { size?: string; colour?: string; stockQuantity?: number; sku?: string }, idx: number) => ({
           size: v.size?.trim() || 'One Size',
           colour: v.colour?.trim() || null,
           stockQuantity: Number(v.stockQuantity) || 0,
-          sku: v.sku?.trim() || `${finalSlug.toUpperCase().slice(0, 10)}-${v.size || idx}`,
+          sku: v.sku?.trim() || `${finalSlug.toUpperCase().slice(0, 8)}-${autoSkuTag}-${v.size || idx}`,
         }))
       : [
           {
             size: 'Free Size',
             colour: null,
             stockQuantity: 1,
-            sku: `${finalSlug.toUpperCase().slice(0, 10)}-FREE`,
+            sku: `${finalSlug.toUpperCase().slice(0, 8)}-${autoSkuTag}-FREE`,
           },
         ];
 

@@ -38,3 +38,7 @@ next-env.d.ts
 
 .vercel
 .env*
+
+!.env.example
+/public/uploads/
+Label4Street_Dashboard_User_Manual.pdf

@@ -36,6 +36,7 @@ model Product {
   media             Media[]
   variants          Variant[]
   enquiries         Enquiry[]
+  aiGenerations     AiImageGeneration[]
 }
 
 model Variant {
@@ -128,6 +129,35 @@ model SiteSetting {
 }
 
 // ────────────────────────────────
+// AI Product Image Studio
+// ────────────────────────────────
+model AiImageGeneration {
+  id                Int                @id @default(autoincrement())
+  productId         Int
+  imageType         AiImageType
+  style             String
+  prompt            String
+  referenceUrls     String[]
+  generatedUrl      String?
+  modelUsed         String
+  quality           String             @default("medium")
+  status            AiGenerationStatus @default(PENDING)
+  approvalStatus    AiApprovalStatus   @default(PENDING)
+  warningMessage    String?
+  errorMessage      String?
+  estimatedCostUsd  Float              @default(0)
+  regenerationCount Int                @default(0)
+  mediaId           Int?
+  createdByEmail    String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  // Relations
+  product           Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+}
+
+// ────────────────────────────────
 // Enums (public & internal)
 // ────────────────────────────────
 enum ProductStatus {
@@ -162,4 +192,24 @@ enum EnquiryStatus {
 enum AdminRole {
   SUPER_ADMIN
   STAFF
+}
+
+enum AiImageType {
+  MALE_MODEL
+  FRONT_VIEW
+  BACK_VIEW
+  DETAIL_CLOSEUP
+}
+
+enum AiGenerationStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum AiApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }

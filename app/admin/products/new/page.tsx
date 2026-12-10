@@ -1,14 +1,11 @@
-import { getServerSession } from 'next-auth';
-import { redirect } from 'next/navigation';
-import { authOptions } from '@/lib/auth';
+import { requireAdminPage } from '@/lib/admin-auth';
 import { prisma } from '@/lib/prisma';
 import { AddProductForm } from '@/components/AddProductForm';
 
+export const dynamic = 'force-dynamic';
+
 export default async function NewProductPage() {
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    redirect('/admin/login');
-  }
+  await requireAdminPage({ callbackPath: '/admin/products/new' });
 
   const categories = await prisma.category.findMany({
     orderBy: { name: 'asc' },
